@@ -1,4 +1,5 @@
-export type RenduType = 'sequentiel' | 'emploi_du_temps' | 'grille';
+export type RenduType = 'sequentiel' | 'emploi_du_temps' | 'grille' | 'evenement';
+export type RetourValue = 'prevu' | 'different';
 export type RattachementType = 'classe' | 'eleve';
 export type PictoSource = 'arasaac' | 'perso';
 export type PageFormat = 'a4-portrait' | 'a4-paysage';
@@ -19,6 +20,8 @@ export interface Routine {
   config_grille: GridConfig | null;
   afficher_texte_global: boolean;
   created_at: string;
+  date_evenement: string | null;
+  archive_at: string | null;
 }
 
 export interface RoutineStep {
@@ -31,6 +34,7 @@ export interface RoutineStep {
   horaire: string | null;
   afficher_texte_override: boolean | null;
   position_grille: number | null;
+  est_aide: boolean;
 }
 
 export type CommunicationCategory = 'personnes' | 'actions' | 'descriptifs' | 'social' | 'objets' | 'sentiments';
@@ -63,4 +67,12 @@ export interface CommunicationDefaults {
   hold_ms: number;
   select_on_release: boolean;
   updated_at: string;
+}
+
+export interface EventRetour {
+  id: string;
+  routine_id: string;
+  retour: RetourValue;
+  note_enseignant: string | null;
+  created_at: string;
 }

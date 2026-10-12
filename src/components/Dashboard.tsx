@@ -16,6 +16,7 @@ const RENDU_LABELS: Record<Routine['type_rendu'], string> = {
   sequentiel: 'Séquentiel',
   emploi_du_temps: 'Emploi du temps',
   grille: 'Grille (TLA / mémo-consigne)',
+  evenement: 'Événement',
 };
 
 export function Dashboard({
