@@ -36,6 +36,8 @@ export function AdultExitButton({ onExit }: { onExit: () => void }) {
         background: pressing ? 'var(--border)' : 'transparent',
         color: 'var(--text2)',
         cursor: 'pointer',
+        touchAction: 'manipulation',
+        userSelect: 'none',
       }}
     >
       Adulte
@@ -47,11 +49,13 @@ const bigButton = {
   minHeight: 56,
   minWidth: 56,
   padding: '12px 24px',
-  fontSize: 20,
+  fontSize: 24,
   fontFamily: STUDENT_FONT,
   borderRadius: 12,
   cursor: 'pointer',
 } as const;
+
+const msgStyle = { fontSize: 24, fontFamily: STUDENT_FONT } as const;
 
 interface EventViewProps {
   routineId: string;
@@ -84,9 +88,9 @@ export function EventView({ routineId, onExit }: EventViewProps) {
     </div>
   );
 
-  if (loading) return frame(<p aria-live="polite">Chargement...</p>);
-  if (loadError) return frame(<p role="alert">{loadError}</p>);
-  if (steps.length === 0) return frame(<p aria-live="polite">Ce scénario ne contient aucune étape.</p>);
+  if (loading) return frame(<p aria-live="polite" style={msgStyle}>Chargement...</p>);
+  if (loadError) return frame(<p role="alert" style={msgStyle}>{loadError}</p>);
+  if (steps.length === 0) return frame(<p aria-live="polite" style={msgStyle}>Ce scénario ne contient aucune étape.</p>);
 
   if (finished) {
     return frame(
@@ -125,7 +129,7 @@ export function EventView({ routineId, onExit }: EventViewProps) {
         ))}
       </div>
 
-      {step.est_aide && <h2 style={{ fontSize: 22, color: 'var(--text2)' }}>Si j'ai besoin d'aide</h2>}
+      {step.est_aide && <h2 style={{ fontSize: 24, color: 'var(--text2)' }}>Si j'ai besoin d'aide</h2>}
 
       <img src={step.picto_url} alt="" style={{ width: 160, height: 160, objectFit: 'contain' }} />
 
