@@ -28,7 +28,7 @@ export function RetourScreen({ routineId, onExit }: RetourScreenProps) {
       await addRetour(routineId, value);
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Le retour n'a pas pu être enregistré");
+      setError(e instanceof Error ? e.message : "Le retour n'a pas pu être enregistré"); // état seulement, jamais affiché à l'élève
     } finally {
       setSaving(false);
     }
@@ -37,7 +37,13 @@ export function RetourScreen({ routineId, onExit }: RetourScreenProps) {
   return (
     <div
       className="flex flex-col"
-      style={{ minHeight: '100vh', padding: 16, background: 'var(--bg)', fontFamily: STUDENT_FONT }}
+      style={{
+        minHeight: '100vh',
+        padding: 16,
+        background: 'var(--bg)',
+        fontFamily: STUDENT_FONT,
+        overscrollBehavior: 'none',
+      }}
     >
       <div>
         <AdultExitButton onExit={onExit} />
@@ -96,8 +102,8 @@ export function RetourScreen({ routineId, onExit }: RetourScreenProps) {
               ))}
             </div>
             {error && (
-              <div className="plai-error" role="alert">
-                {error}
+              <div className="plai-error" role="alert" style={{ fontSize: 24, fontFamily: STUDENT_FONT }}>
+                Demande à l'adulte.
               </div>
             )}
           </>

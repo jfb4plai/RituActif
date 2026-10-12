@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getRoutineWithSteps } from '../../lib/routines';
 import { orderStepsAideLast } from '../../lib/eventLogic';
 import { speak } from '../../lib/tts';
-import { useHoldToSelect } from '../../hooks/useHoldToSelect';
+import { createHoldSelectController } from '../../lib/holdToSelect';
 import type { HoldConfig } from '../../lib/communicationSettings';
 import type { RoutineStep } from '../../lib/types';
 
@@ -12,18 +12,42 @@ const EXIT_HOLD: HoldConfig = { holdMs: 2000, selectOnRelease: false };
 export const STUDENT_FONT = 'Arial, Helvetica, sans-serif';
 
 export function AdultExitButton({ onExit }: { onExit: () => void }) {
-  const { pressing, onPointerDown, onPointerUp, onPointerLeave, onPointerCancel, onKeyDown } = useHoldToSelect(
-    EXIT_HOLD,
-    onExit
-  );
+  const [pressing, setPressing] = useState(false);
+  const exitRef = useRef(onExit);
+  exitRef.current = onExit;
+  const controller = useMemo(() => createHoldSelectController(EXIT_HOLD, () => exitRef.current()), []);
+  useEffect(() => () => controller.dispose(), [controller]);
+
+  const down = () => {
+    controller.onPointerDown();
+    setPressing(true);
+  };
+  const up = () => {
+    controller.onPointerUp();
+    setPressing(false);
+  };
+  const leave = () => {
+    controller.onPointerLeave();
+    setPressing(false);
+  };
+  const isActivationKey = (e: React.KeyboardEvent) => e.key === 'Enter' || e.key === ' ';
   return (
     <button
       type="button"
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerLeave={onPointerLeave}
-      onPointerCancel={onPointerCancel}
-      onKeyDown={onKeyDown}
+      onPointerDown={down}
+      onPointerUp={up}
+      onPointerLeave={leave}
+      onPointerCancel={leave}
+      // Clavier : maintenir Entrée/Espace 2 secondes, comme au toucher (pas de confirmation immédiate)
+      onKeyDown={(e) => {
+        if (!isActivationKey(e) || e.repeat) return;
+        e.preventDefault();
+        down();
+      }}
+      onKeyUp={(e) => {
+        if (isActivationKey(e)) up();
+      }}
+      onBlur={leave}
       aria-label="Adulte : maintenir appuyé 2 secondes pour quitter"
       style={{
         minWidth: 56,
@@ -79,7 +103,13 @@ export function EventView({ routineId, onExit }: EventViewProps) {
   const frame = (content: React.ReactNode) => (
     <div
       className="flex flex-col"
-      style={{ minHeight: '100vh', padding: 16, background: 'var(--bg)', fontFamily: STUDENT_FONT }}
+      style={{
+        minHeight: '100vh',
+        padding: 16,
+        background: 'var(--bg)',
+        fontFamily: STUDENT_FONT,
+        overscrollBehavior: 'none',
+      }}
     >
       <div>
         <AdultExitButton onExit={onExit} />
@@ -89,7 +119,7 @@ export function EventView({ routineId, onExit }: EventViewProps) {
   );
 
   if (loading) return frame(<p aria-live="polite" style={msgStyle}>Chargement...</p>);
-  if (loadError) return frame(<p role="alert" style={msgStyle}>{loadError}</p>);
+  if (loadError) return frame(<p role="alert" style={msgStyle}>Demande à l'adulte.</p>);
   if (steps.length === 0) return frame(<p aria-live="polite" style={msgStyle}>Ce scénario ne contient aucune étape.</p>);
 
   if (finished) {
@@ -115,7 +145,7 @@ export function EventView({ routineId, onExit }: EventViewProps) {
 
   return frame(
     <div className="flex flex-col items-center justify-center gap-6" style={{ flex: 1 }} aria-live="polite">
-      <div role="img" aria-label={`Étape ${index + 1} sur ${steps.length}`} className="flex gap-2">
+      <div role="img" aria-label={`Étape ${index + 1} sur ${steps.length}`} className="flex gap-2" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
         {steps.map((_, i) => (
           <span
             key={i}

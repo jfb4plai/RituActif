@@ -71,10 +71,10 @@ export function Dashboard({
 
   const grouped = groupEvents(events, todayInBrussels());
 
-  const renderEventGroup = (title: string, list: Routine[], showRetourBadge: boolean) =>
+  const renderEventGroup = (title: string, list: Routine[], showRetourBadge: boolean, hideTitle = false) =>
     list.length === 0 ? null : (
       <div className="mb-3" key={title}>
-        <h3 className="text-sm font-medium mb-1">{title}</h3>
+        {!hideTitle && <h3 className="text-sm font-medium mb-1">{title}</h3>}
         <ul className="flex flex-col gap-2">
           {list.map((e) => (
             <li key={e.id} className="plai-card">
@@ -144,11 +144,18 @@ export function Dashboard({
       <p className="text-xs text-[var(--text3)] mb-3">
         Un scénario court pour préparer un élève à un événement précis : remplaçant, sortie, exercice d'évacuation.
       </p>
-      {!loading && events.length === 0 && <div className="plai-empty">Aucun événement pour l'instant.</div>}
+      {!loading && !error && events.length === 0 && <div className="plai-empty">Aucun événement pour l'instant.</div>}
       {renderEventGroup("Aujourd'hui", grouped.aujourdhui, true)}
       {renderEventGroup('À venir', grouped.aVenir, false)}
       {renderEventGroup('Passés', grouped.passes, true)}
-      {renderEventGroup('Archivés', grouped.archives, false)}
+      {grouped.archives.length > 0 && (
+        <details className="mb-3">
+          <summary className="text-sm font-medium mb-1" style={{ cursor: 'pointer' }}>
+            Archivés ({grouped.archives.length})
+          </summary>
+          {renderEventGroup('Archivés', grouped.archives, false, true)}
+        </details>
+      )}
 
       <div className="flex items-center justify-between mt-8 mb-2">
         <h2 className="font-serif text-lg">Communication</h2>

@@ -1,6 +1,6 @@
 // rituactif/supabase/functions/decouper-scenario-evenement/index.ts
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { buildAnthropicRequestBody, extractText } from "./logic.ts";
+import { buildAnthropicRequestBody, extractText, isTruncated } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,6 +24,13 @@ Deno.serve(async (req: Request) => {
 
     if (!text || !text.trim()) {
       return new Response(JSON.stringify({ error: "Texte manquant" }), { status: 400, headers: jsonHeaders });
+    }
+
+    if (text.length > 4000) {
+      return new Response(
+        JSON.stringify({ error: "Texte trop long (4000 caractères maximum), découpez-le en deux." }),
+        { status: 400, headers: jsonHeaders }
+      );
     }
 
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
@@ -59,6 +66,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const data = await response.json();
+    if (isTruncated(data)) {
+      return new Response(
+        JSON.stringify({ error: "Texte trop long pour être découpé en une fois, découpez-le en deux." }),
+        { status: 422, headers: jsonHeaders }
+      );
+    }
     return new Response(JSON.stringify({ text: extractText(data) }), { headers: jsonHeaders });
   } catch (error) {
     console.error("Error splitting scenario:", error);

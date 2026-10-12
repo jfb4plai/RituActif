@@ -87,6 +87,7 @@ export function ScenarioSplitPanel({ onSentencesReady }: ScenarioSplitPanelProps
                 <button
                   type="button"
                   onClick={() => removeCandidate(index)}
+                  style={{ minWidth: 44, minHeight: 44 }}
                   aria-label={c.trim() ? `Retirer la phrase : ${c}` : 'Retirer cette phrase (vide)'}
                 >
                   ✕

@@ -103,7 +103,7 @@ export function EventDetail({
       {backButton}
 
       <div id="event-export-root" className="plai-card" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12pt' }}>
-        <h1 className="font-serif text-xl mb-1">{routine.nom}</h1>
+        <h1 className="text-xl mb-1">{routine.nom}</h1>
         <p className="mb-3">
           {routine.date_evenement ? formatEventDate(routine.date_evenement) : ''}
           {routine.rattachement_code_eleve ? ` · ${routine.rattachement_code_eleve}` : ''}

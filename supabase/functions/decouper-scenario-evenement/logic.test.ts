@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { SYSTEM_PROMPT, buildAnthropicRequestBody, extractText } from "./logic.ts";
+import { SYSTEM_PROMPT, buildAnthropicRequestBody, extractText, isTruncated } from "./logic.ts";
 
 Deno.test("buildAnthropicRequestBody envoie le texte de l'enseignant tel quel", () => {
   const body = buildAnthropicRequestBody("Demain, Madame Leclercq sera absente.");
@@ -24,4 +24,10 @@ Deno.test("extractText lit le premier bloc de contenu", () => {
 Deno.test("extractText renvoie une chaîne vide si le contenu manque", () => {
   assertEquals(extractText({}), "");
   assertEquals(extractText({ content: [] }), "");
+});
+
+Deno.test("isTruncated détecte une réponse coupée par max_tokens", () => {
+  assertEquals(isTruncated({ stop_reason: "max_tokens" }), true);
+  assertEquals(isTruncated({ stop_reason: "end_turn" }), false);
+  assertEquals(isTruncated({}), false);
 });

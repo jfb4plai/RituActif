@@ -22,3 +22,8 @@ export function buildAnthropicRequestBody(text: string) {
 export function extractText(anthropicResponseJson: any): string {
   return anthropicResponseJson?.content?.[0]?.text ?? "";
 }
+
+// deno-lint-ignore no-explicit-any
+export function isTruncated(anthropicResponseJson: any): boolean {
+  return anthropicResponseJson?.stop_reason === "max_tokens";
+}
