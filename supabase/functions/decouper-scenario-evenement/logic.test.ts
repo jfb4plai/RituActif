@@ -1,0 +1,27 @@
+import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { SYSTEM_PROMPT, buildAnthropicRequestBody, extractText } from "./logic.ts";
+
+Deno.test("buildAnthropicRequestBody envoie le texte de l'enseignant tel quel", () => {
+  const body = buildAnthropicRequestBody("Demain, Madame Leclercq sera absente.");
+  assertEquals(body.messages, [{ role: "user", content: "Demain, Madame Leclercq sera absente." }]);
+  assertEquals(body.system, SYSTEM_PROMPT);
+});
+
+Deno.test("le prompt interdit d'ajouter du contenu et toute phrase de réassurance", () => {
+  assert(SYSTEM_PROMPT.includes("Ne rien ajouter"));
+  assert(SYSTEM_PROMPT.includes("réassurance"));
+});
+
+Deno.test("le prompt ne contient pas la règle d'action de simplify-consigne-falc", () => {
+  assert(!SYSTEM_PROMPT.includes("maximum 6 mots"));
+  assert(!SYSTEM_PROMPT.includes("verbe d'action"));
+});
+
+Deno.test("extractText lit le premier bloc de contenu", () => {
+  assertEquals(extractText({ content: [{ text: "Phrase 1.\nPhrase 2." }] }), "Phrase 1.\nPhrase 2.");
+});
+
+Deno.test("extractText renvoie une chaîne vide si le contenu manque", () => {
+  assertEquals(extractText({}), "");
+  assertEquals(extractText({ content: [] }), "");
+});
