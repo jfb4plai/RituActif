@@ -16,15 +16,34 @@ interface StepEditorProps {
   afficherTexteGlobal: boolean;
   onChange: (patch: Partial<DraftStep>) => void;
   onRemove: () => void;
+  /** Faux pour un événement : le texte est toujours affiché. */
+  showTextOverride?: boolean;
+  /** Faux pour l'étape d'aide d'un événement : elle ne se supprime pas. */
+  showRemove?: boolean;
+  /** Libellé du champ de phrase, pour un événement. */
+  libelleLabel?: string;
+  libellePlaceholder?: string;
+  libelleHelp?: string;
 }
 
-export function StepEditor({ step, typeRendu, afficherTexteGlobal, onChange, onRemove }: StepEditorProps) {
+export function StepEditor({
+  step,
+  typeRendu,
+  afficherTexteGlobal,
+  onChange,
+  onRemove,
+  showTextOverride = true,
+  showRemove = true,
+  libelleLabel = "Libellé de l'étape",
+  libellePlaceholder = 'ex: "se laver les mains"',
+  libelleHelp,
+}: StepEditorProps) {
   return (
     <div className="flex gap-3 items-start flex-wrap border rounded-lg p-2" style={{ borderColor: 'var(--border)' }}>
-      <FormField label="Libellé de l'étape" style={{ minWidth: 0, flex: '1 1 200px', marginBottom: 0 }}>
+      <FormField label={libelleLabel} help={libelleHelp} style={{ minWidth: 0, flex: '1 1 200px', marginBottom: 0 }}>
         <input
           className="plai-input"
-          placeholder='ex: "se laver les mains"'
+          placeholder={libellePlaceholder}
           value={step.libelle}
           onChange={(e) => onChange({ libelle: e.target.value })}
         />
@@ -47,29 +66,33 @@ export function StepEditor({ step, typeRendu, afficherTexteGlobal, onChange, onR
         </FormField>
       )}
 
-      <FormField label="Affichage du texte pour cette étape" style={{ marginBottom: 0 }}>
-        <select
-          className="plai-input"
-          value={step.afficherTexteOverride === null ? 'herite' : step.afficherTexteOverride ? 'oui' : 'non'}
-          onChange={(e) => {
-            const v = e.target.value;
-            onChange({ afficherTexteOverride: v === 'herite' ? null : v === 'oui' });
-          }}
-        >
-          <option value="herite">Texte : suit le réglage global ({afficherTexteGlobal ? 'affiché' : 'masqué'})</option>
-          <option value="oui">Texte : toujours affiché (travail lexical ciblé)</option>
-          <option value="non">Texte : toujours masqué</option>
-        </select>
-      </FormField>
+      {showTextOverride && (
+        <FormField label="Affichage du texte pour cette étape" style={{ marginBottom: 0 }}>
+          <select
+            className="plai-input"
+            value={step.afficherTexteOverride === null ? 'herite' : step.afficherTexteOverride ? 'oui' : 'non'}
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange({ afficherTexteOverride: v === 'herite' ? null : v === 'oui' });
+            }}
+          >
+            <option value="herite">Texte : suit le réglage global ({afficherTexteGlobal ? 'affiché' : 'masqué'})</option>
+            <option value="oui">Texte : toujours affiché (travail lexical ciblé)</option>
+            <option value="non">Texte : toujours masqué</option>
+          </select>
+        </FormField>
+      )}
 
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={step.libelle ? `Supprimer l'étape : ${step.libelle}` : 'Supprimer cette étape'}
-        style={{ width: 36, height: 36, fontSize: 16, cursor: 'pointer' }}
-      >
-        ✕
-      </button>
+      {showRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={step.libelle ? `Supprimer l'étape : ${step.libelle}` : 'Supprimer cette étape'}
+          style={{ width: 36, height: 36, fontSize: 16, cursor: 'pointer' }}
+        >
+          ✕
+        </button>
+      )}
     </div>
   );
 }
