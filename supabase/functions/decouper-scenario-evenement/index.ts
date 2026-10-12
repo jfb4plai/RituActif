@@ -1,6 +1,7 @@
 // rituactif/supabase/functions/decouper-scenario-evenement/index.ts
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { buildAnthropicRequestBody, extractText, isTruncated } from "./logic.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildAnthropicRequestBody, extractBearerToken, extractText, isTruncated } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +18,30 @@ interface SplitRequest {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  // Session utilisateur obligatoire : la clé anon publique (JWT sans utilisateur) est refusée par getUser.
+  const token = extractBearerToken(req.headers.get("Authorization"));
+  if (!token) {
+    return new Response(JSON.stringify({ error: "Connexion requise" }), { status: 401, headers: jsonHeaders });
+  }
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !anonKey) {
+    return new Response(JSON.stringify({ error: "Configuration serveur manquante" }), {
+      status: 500,
+      headers: jsonHeaders,
+    });
+  }
+  const client = createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: userError } = await client.auth.getUser(token);
+  if (userError || !userData?.user) {
+    return new Response(JSON.stringify({ error: "Session invalide, reconnectez-vous." }), {
+      status: 401,
+      headers: jsonHeaders,
+    });
   }
 
   try {

@@ -27,3 +27,10 @@ export function extractText(anthropicResponseJson: any): string {
 export function isTruncated(anthropicResponseJson: any): boolean {
   return anthropicResponseJson?.stop_reason === "max_tokens";
 }
+
+// Jeton d'un en-tête "Authorization: Bearer <jeton>", sinon null.
+export function extractBearerToken(authHeader: string | null): string | null {
+  if (!authHeader) return null;
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(authHeader);
+  return match ? match[1] : null;
+}

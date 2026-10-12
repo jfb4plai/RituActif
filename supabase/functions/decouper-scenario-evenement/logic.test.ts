@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { SYSTEM_PROMPT, buildAnthropicRequestBody, extractText, isTruncated } from "./logic.ts";
+import { SYSTEM_PROMPT, buildAnthropicRequestBody, extractBearerToken, extractText, isTruncated } from "./logic.ts";
 
 Deno.test("buildAnthropicRequestBody envoie le texte de l'enseignant tel quel", () => {
   const body = buildAnthropicRequestBody("Demain, Madame Leclercq sera absente.");
@@ -30,4 +30,20 @@ Deno.test("isTruncated détecte une réponse coupée par max_tokens", () => {
   assertEquals(isTruncated({ stop_reason: "max_tokens" }), true);
   assertEquals(isTruncated({ stop_reason: "end_turn" }), false);
   assertEquals(isTruncated({}), false);
+});
+
+Deno.test("extractBearerToken lit le jeton d'un en-tête Bearer valide", () => {
+  assertEquals(extractBearerToken("Bearer abc.def.ghi"), "abc.def.ghi");
+});
+
+Deno.test("extractBearerToken ignore la casse du schéma", () => {
+  assertEquals(extractBearerToken("bearer abc"), "abc");
+});
+
+Deno.test("extractBearerToken refuse null, vide, autre schéma, jeton absent ou multiple", () => {
+  assertEquals(extractBearerToken(null), null);
+  assertEquals(extractBearerToken(""), null);
+  assertEquals(extractBearerToken("Basic abc"), null);
+  assertEquals(extractBearerToken("Bearer"), null);
+  assertEquals(extractBearerToken("Bearer a b"), null);
 });
