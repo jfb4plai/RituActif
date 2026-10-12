@@ -2645,7 +2645,9 @@ Expected : déploiement réussi. Le secret `ANTHROPIC_API_KEY` est déjà défin
 
 - [ ] **Step 5: Capturer une réponse réelle et l'ajouter en test**
 
-Avec la clé anon lue dans `.env` (ne pas l'afficher), appeler la fonction avec un texte de classe réel :
+**Mise à jour du 2026-10-12 :** la fonction exige désormais une session utilisateur (commit `24f5816`). Le `curl` ci-dessous avec la clé anon doit donc répondre **401 « Session invalide, reconnectez-vous. »** : c'est le test négatif (aucune dépense Anthropic). Le test positif se fait dans l'application, connecté avec un compte enseignant (« Découper en phrases » dans l'éditeur), puisque seul un jeton de session valide passe. Copier alors le texte renvoyé (affiché dans la zone éditable ou visible dans l'onglet Réseau) pour en faire le test de réponse réelle. Vérifications à faire après déploiement : clé anon donne 401 ; sans en-tête Authorization donne 401 ; session valide donne 200 ; préflight OPTIONS sans authentification donne 200.
+
+Test négatif avec la clé anon lue dans `.env` (ne pas l'afficher) :
 
 ```bash
 set -a; . ./.env; set +a
