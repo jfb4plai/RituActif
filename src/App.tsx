@@ -9,6 +9,10 @@ import { PlancheView } from './components/PlancheView/PlancheView';
 import { CommunicationEditor } from './components/CommunicationEditor/CommunicationEditor';
 import { CommunicationView } from './components/CommunicationView/CommunicationView';
 import { CommunicationDefaults } from './components/CommunicationDefaults';
+import { EventEditor } from './components/EventEditor/EventEditor';
+import { EventDetail } from './components/EventView/EventDetail';
+import { EventView } from './components/EventView/EventView';
+import { RetourScreen } from './components/EventView/RetourScreen';
 
 type View =
   | { name: 'dashboard' }
@@ -16,7 +20,11 @@ type View =
   | { name: 'viewer'; routineId: string }
   | { name: 'communication-editor'; boardId: string }
   | { name: 'communication-viewer'; boardId: string }
-  | { name: 'communication-defaults' };
+  | { name: 'communication-defaults' }
+  | { name: 'event-editor'; modelId?: string }
+  | { name: 'event-detail'; routineId: string }
+  | { name: 'event-student'; routineId: string }
+  | { name: 'event-retour'; routineId: string };
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -72,12 +80,55 @@ function App() {
     return <CommunicationDefaults onBack={() => setView({ name: 'dashboard' })} />;
   }
 
+  if (view.name === 'event-editor') {
+    return (
+      <EventEditor
+        modelId={view.modelId}
+        onDone={(routineId) => setView({ name: 'event-detail', routineId })}
+        onCancel={() => setView({ name: 'dashboard' })}
+      />
+    );
+  }
+
+  if (view.name === 'event-detail') {
+    return (
+      <EventDetail
+        routineId={view.routineId}
+        onBack={() => setView({ name: 'dashboard' })}
+        onOpenStudent={(routineId) => setView({ name: 'event-student', routineId })}
+        onOpenRetour={(routineId) => setView({ name: 'event-retour', routineId })}
+        onUseAsModel={(modelId) => setView({ name: 'event-editor', modelId })}
+        onDeleted={() => setView({ name: 'dashboard' })}
+      />
+    );
+  }
+
+  if (view.name === 'event-student') {
+    return (
+      <EventView
+        routineId={view.routineId}
+        onExit={() => setView({ name: 'event-detail', routineId: view.routineId })}
+      />
+    );
+  }
+
+  if (view.name === 'event-retour') {
+    return (
+      <RetourScreen
+        routineId={view.routineId}
+        onExit={() => setView({ name: 'event-detail', routineId: view.routineId })}
+      />
+    );
+  }
+
   return (
     <Dashboard
       onCreateNew={() => setView({ name: 'editor' })}
       onOpenRoutine={(routineId) => setView({ name: 'viewer', routineId })}
       onOpenCommunication={(boardId) => setView({ name: 'communication-editor', boardId })}
       onOpenCommunicationDefaults={() => setView({ name: 'communication-defaults' })}
+      onCreateEvent={() => setView({ name: 'event-editor' })}
+      onOpenEvent={(routineId) => setView({ name: 'event-detail', routineId })}
     />
   );
 }

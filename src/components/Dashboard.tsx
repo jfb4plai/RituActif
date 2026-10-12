@@ -4,12 +4,16 @@ import { listRoutines } from '../lib/routines';
 import { listCommunicationBoards, getOrCreateBoard } from '../lib/communication';
 import type { Routine, CommunicationBoard } from '../lib/types';
 import { FormField } from './FormField';
+import { listEvents, listRetourRoutineIds } from '../lib/events';
+import { groupEvents, todayInBrussels, formatEventDate } from '../lib/eventLogic';
 
 interface DashboardProps {
   onCreateNew: () => void;
   onOpenRoutine: (routineId: string) => void;
   onOpenCommunication: (boardId: string) => void;
   onOpenCommunicationDefaults: () => void;
+  onCreateEvent: () => void;
+  onOpenEvent: (routineId: string) => void;
 }
 
 const RENDU_LABELS: Record<Routine['type_rendu'], string> = {
@@ -24,9 +28,13 @@ export function Dashboard({
   onOpenRoutine,
   onOpenCommunication,
   onOpenCommunicationDefaults,
+  onCreateEvent,
+  onOpenEvent,
 }: DashboardProps) {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [boards, setBoards] = useState<CommunicationBoard[]>([]);
+  const [events, setEvents] = useState<Routine[]>([]);
+  const [retourIds, setRetourIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [newBoardCode, setNewBoardCode] = useState('');
@@ -34,10 +42,12 @@ export function Dashboard({
   const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([listRoutines(), listCommunicationBoards()])
-      .then(([routinesData, boardsData]) => {
-        setRoutines(routinesData);
+    Promise.all([listRoutines(), listCommunicationBoards(), listEvents(), listRetourRoutineIds()])
+      .then(([routinesData, boardsData, eventsData, retourIdsData]) => {
+        setRoutines(routinesData.filter((r) => r.type_rendu !== 'evenement'));
         setBoards(boardsData);
+        setEvents(eventsData);
+        setRetourIds(retourIdsData);
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Erreur de chargement'))
       .finally(() => setLoading(false));
@@ -58,6 +68,36 @@ export function Dashboard({
       setCreatingBoard(false);
     }
   };
+
+  const grouped = groupEvents(events, todayInBrussels());
+
+  const renderEventGroup = (title: string, list: Routine[], showRetourBadge: boolean) =>
+    list.length === 0 ? null : (
+      <div className="mb-3" key={title}>
+        <h3 className="text-sm font-medium mb-1">{title}</h3>
+        <ul className="flex flex-col gap-2">
+          {list.map((e) => (
+            <li key={e.id} className="plai-card">
+              <button
+                type="button"
+                onClick={() => onOpenEvent(e.id)}
+                style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%' }}
+              >
+                <strong>{e.nom}</strong>
+                <span className="text-sm text-[var(--text3)] ml-2">
+                  {e.date_evenement ? formatEventDate(e.date_evenement) : ''}
+                </span>
+                {showRetourBadge && (
+                  <span className="text-xs ml-2" style={{ color: 'var(--teal-text)' }}>
+                    {retourIds.has(e.id) ? 'Retour reçu' : 'Retour à demander'}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
 
   return (
     <div className="plai-section">
@@ -94,6 +134,21 @@ export function Dashboard({
           ))}
         </ul>
       )}
+
+      <div className="flex items-center justify-between mt-8 mb-2">
+        <h2 className="font-serif text-lg">Événements</h2>
+        <button className="plai-btn" type="button" onClick={onCreateEvent}>
+          + Nouvel événement
+        </button>
+      </div>
+      <p className="text-xs text-[var(--text3)] mb-3">
+        Un scénario court pour préparer un élève à un événement précis : remplaçant, sortie, exercice d'évacuation.
+      </p>
+      {!loading && events.length === 0 && <div className="plai-empty">Aucun événement pour l'instant.</div>}
+      {renderEventGroup("Aujourd'hui", grouped.aujourdhui, true)}
+      {renderEventGroup('À venir', grouped.aVenir, false)}
+      {renderEventGroup('Passés', grouped.passes, true)}
+      {renderEventGroup('Archivés', grouped.archives, false)}
 
       <div className="flex items-center justify-between mt-8 mb-2">
         <h2 className="font-serif text-lg">Communication</h2>
